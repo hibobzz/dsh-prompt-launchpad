@@ -10,3 +10,4 @@
 - Local JSON ledger with deduplicated prompts, launch status, auto tags, manual tags, search, filters, and day groups.
 - Import/export, timestamped backups, and a corrupt-file recovery path.
 - Local-only HTTP API on `/prompt-launchpad/api`; no outbound network requests.
+- Marketplace assets and submission docs: icon, 640×300 preview, zh/en listing copy, awesome-dsh-plugin entry, PR body, and publish runbook.

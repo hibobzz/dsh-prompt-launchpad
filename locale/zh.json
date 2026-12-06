@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "提示词发射台",
-    "description": "写一次首轮提示词，点一个入口即可复制并打开 ChatGPT、Claude、Gemini、DeepSeek、豆包或本机 Agent，提示词会复制到剪贴板，你到入口里按 Ctrl+V 粘贴。插件会在 DSH 配置目录里保留一份可筛选的本地发射记录：网页入口在 Edge 或系统浏览器打开；应用入口先查进程，未运行才启动。数据只存在本机。",
+    "description": "首轮提示词只写一次，点一个入口：提示词复制到剪贴板，ChatGPT、Claude、Gemini、DeepSeek、豆包或本机应用随即打开。每次发射在本地记账，带时间、入口、状态和标签。网页走 Edge 或系统浏览器；本机应用先查进程，没开才启动。粘贴由你按 Ctrl+V，不注入、不自动发送。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

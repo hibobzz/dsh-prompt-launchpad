@@ -21,6 +21,17 @@ A DeepSeek Harness plugin for the moment a task starts: write the first-turn pro
 - It is not a prompt library for the DSH composer; it launches your **existing** external entries.
 - It does not paste or auto-send for you. The clipboard is the handoff, so the plugin cannot misfire into the wrong window.
 
+## Why not just a prompt library?
+
+A prompt library stores text and puts it back into the composer it came from. Launchpad records the handoff: which prompt went to which external entry, when, and whether it opened.
+
+| | Prompt library | Prompt Launchpad |
+|---|---|---|
+| Stores | prompt text | every launch: prompt, target, time, status |
+| Goes to | the DSH composer | an external web page or native app |
+| Native apps | no | yes, process-checked |
+| Handoff | injection | clipboard, no injection |
+
 ## Install
 
 From npm:
