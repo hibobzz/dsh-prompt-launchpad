@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Prompt Launchpad",
+    "description": "Compose a first-turn prompt once, then click a target to copy it and open ChatGPT, Claude, Gemini, DeepSeek, Doubao, or a native agent. Keeps a local, tagged launch history in your DSH profile. Web targets open in Edge or the system browser; app targets are checked by process name and started only when absent. Data stays on this machine.",
+    "detail": "docs/DETAIL.md"
+  }
+}

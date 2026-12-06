@@ -1,0 +1,69 @@
+{
+  "name": "dsh-prompt-launchpad",
+  "version": "0.1.0",
+  "description": "Launch a first-turn prompt into ChatGPT, Claude, Gemini, DeepSeek, Doubao, or a native agent, and keep a local launch ledger.",
+  "type": "module",
+  "main": "./index.js",
+  "icon": "./icon.svg",
+  "license": "MIT",
+  "author": "yangsipeng",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "prompt",
+    "launcher",
+    "clipboard",
+    "chatgpt",
+    "deepseek",
+    "doubao"
+  ],
+  "engines": {
+    "node": ">=22.19",
+    "dsh": ">=0.2.0-rc.2 || >=0.2.1-rc.2 || >=0.2.2-rc.1"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "docs/preview.svg",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node test/store.test.mjs && node test/launcher.test.mjs && node test/api.test.mjs && node test/index.test.mjs",
+    "check": "node --check index.js && node --check client.js && node test/store.test.mjs && node test/launcher.test.mjs && node test/api.test.mjs && node test/index.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

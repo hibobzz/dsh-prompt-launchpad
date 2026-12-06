@@ -1,55 +1,97 @@
-# AI 发射台 · Launchpad
+# Prompt Launchpad
 
-写一次首轮提示词，选一个（或几个）AI 入口发出去；回来时能按时间、入口、标签找到它。
+[English](README.md) | [简体中文](README.zh.md)
 
-> **当前状态：需求评估阶段，尚未开始产品实现。**
-> 先读 [docs/需求评估.md](docs/需求评估.md)，拍板后再进 P0。
+A DeepSeek Harness plugin for the moment a task starts: write the first-turn prompt once, click a target, and the prompt is on your clipboard while ChatGPT, Claude, Gemini, DeepSeek, Doubao, or a local agent is already opening. Every launch is recorded locally.
 
-## 这个项目想解决什么
+![Prompt Launchpad page](docs/preview.svg)
 
-入口太多（ChatGPT / DeepSeek / 豆包 / DSH / zcode，原生 + 网页），每次都从零开始写提示词，
-发完就散落在各个应用里。缺的不是又一个聊天客户端，而是**发射的起点**和**发射的台账**。
+## What it does
 
-三条边界：
+- **One prompt, many destinations.** Write the first-turn prompt in one place, then click the target you want.
+- **Click means copy + wake.** The prompt is copied to the clipboard first, then the target opens. You paste with `Ctrl+V`; the plugin never injects text into another app.
+- **Web targets open in Edge** (or the system browser). App targets are checked by process name and started only when they are not already running.
+- **A local launch ledger.** Time, target, prompt, status, and tags are recorded automatically. Search, filter by target or tag, and group by day.
+- **Targets are yours.** Five web targets are seeded; add native apps with an absolute path and an optional process name.
+- **Local-first.** Data lives in your DSH profile. No account, no telemetry, no network request.
 
-- 只记**首轮提示词**，不记回答、不记多轮对话；
-- 只做**单人、本地、离线可用**，不做账号和云；
-- 记录必须是**发射的副产物**，不靠事后补录。
+## What it is not
 
-## 目录
+- It is not a chat client and does not store model answers.
+- It is not a prompt library for the DSH composer; it launches your **existing** external entries.
+- It does not paste or auto-send for you. The clipboard is the handoff, so the plugin cannot misfire into the wrong window.
 
-```
-ai-launchpad/
-├─ README.md
-├─ docs/
-│  └─ 需求评估.md        # 需求、约束、方案对比、数据模型、分期、风险
-└─ prototype/
-   └─ index.html         # 讨论用静态草图（假数据，双击即可打开）
-```
+## Install
 
-## 怎么看看草图
+From npm:
 
-直接双击 `prototype/index.html`，或用浏览器打开。它不依赖网络、不依赖构建，数据全是假的，
-刷新即还原。草图只用来讨论**布局和交互**，不代表最终实现。
-
-可以试：输入一段话 → 点几个 AI 芯片 → `Ctrl/Cmd + Enter` 发射；左侧按时间/入口/标签筛选；
-右上切换分组；卡片上「复制 / 再发」。
-
-## 下一步
-
-评估文档第 11 节列了 4 个需要拍板的问题。确认后进入 P0：
-
-- 本地 Web（Composer + 多选入口 + 深链/剪贴板 + 时间线 + 分面筛选 + 规则标签 + 本地日志）；
-- 验收标准见文档第 12 节；
-- 止损线：上线两周后每周使用少于 5 次，就停下来，不要加功能。
-
-## 开发环境备注
-
-本机 `node` / `pnpm` 不在 PATH，DSH 自带运行时在：
-
-```
-C:\Users\xlk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe
-C:\Users\xlk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\pnpm\bin\pnpm.mjs
+```sh
+dsh plugin --profile <profile> add dsh-prompt-launchpad
 ```
 
-P0 动工时会在仓库里包一层 `dev.cmd`，不依赖全局 PATH。
+From a local checkout:
+
+```sh
+dsh plugin --profile <profile> add /absolute/path/to/dsh-prompt-launchpad
+```
+
+Or open **Plugins → Add plugin** in DSH and point it at the package directory. Enable the bundle, then restart the profile if DSH asks for a restart. The entry appears as **Launchpad** in the sidebar.
+
+## Use
+
+1. Open **Launchpad** in the sidebar.
+2. Write the first-turn prompt for the task.
+3. Click a target. The prompt is copied and the target opens (or starts).
+4. Paste with `Ctrl+V` in the target.
+5. Back in Launchpad, the launch is already in the history. Auto-tags are suggestions; edit or add tags, then click a tag to filter.
+
+Click the same prompt into several targets in a row: the plugin reuses the prompt for ten minutes and records one prompt with several launches.
+
+## Targets
+
+| Kind | Fields | Behavior |
+|---|---|---|
+| Web | URL | Opens in Microsoft Edge (default on Windows) or the system browser. |
+| App | Absolute path, optional process name | On Windows, checks `tasklist` first. Already running → does not start a second copy. Not running → starts it. |
+
+The browser choice is in **Settings → Opening method**. The process check is Windows-first; on macOS and Linux an app target is started directly.
+
+The plugin only launches targets **you** stored in your profile. The browser half sends a target id, never a command string.
+
+## Data and privacy
+
+- Data file: `<DSH_PROFILE_DIR>/prompt-launchpad/data.json`.
+- Import and clear write a timestamped backup beside the data file; the five newest backups are kept.
+- **Export JSON** downloads the complete ledger. **Import JSON** replaces it after confirmation.
+- Nothing is uploaded. The plugin makes no outbound request.
+
+Deleting the plugin does not delete the data file; remove it manually if you want a clean slate.
+
+## Limitations
+
+- **No automatic paste.** The handoff is the clipboard, by design.
+- **Web tabs cannot be detected.** Clicking a web target opens the URL; Edge may create a new tab even when one is already open.
+- **App start is not a focus action.** If an app is already running, the plugin leaves it alone; switch to it yourself.
+- **Single machine.** There is no sync between profiles or computers yet.
+- **First-turn prompts only.** Follow-ups are not part of the ledger.
+- **Launchers are powerful.** An app target runs an executable with the Host's permissions. Only add paths you trust.
+
+## Development
+
+The plugin is plain ESM; there is no build step.
+
+```sh
+node --check index.js
+node --check client.js
+node test/store.test.mjs
+node test/launcher.test.mjs
+node test/api.test.mjs
+```
+
+The Host half is `index.js` plus `src/`; the browser half is `client.js`, loaded through `window.__ModuleLoader__.load`. The Host registers one prefix route, `/prompt-launchpad/api`, on DSH's web server. The browser half registers the sidebar entry and the `main` page.
+
+For a local install, point `dsh plugin add` at this directory (the directory containing `package.json`).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

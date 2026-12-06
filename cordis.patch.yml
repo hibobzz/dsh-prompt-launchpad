@@ -1,0 +1,4 @@
+# Prompt Launchpad: the sidebar page and its local HTTP API.
+- insert:
+    - id: prompt-launchpad
+      name: dsh-prompt-launchpad
