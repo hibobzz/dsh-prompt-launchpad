@@ -292,6 +292,9 @@ export function sanitizeData(raw, platform = process.platform) {
     });
   }
 
+  prompts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  launches.sort((a, b) => b.at.localeCompare(a.at));
+
   return {
     version: 1,
     targets,
