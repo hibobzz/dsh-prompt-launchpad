@@ -66,7 +66,15 @@ window.__ModuleLoader__.load({
       example2: '把这份周报改写成给老板看的 5 条结论。',
       example3: '帮我拆解这个需求，列出优先级和风险。',
       targets: '入口',
-      targetsHint: '网页入口会直接打开；应用入口会先查进程，没开才启动。',
+      targetsHint: '网页入口直接打开；本机应用先查进程，没开才启动。',
+      webTargets: '网页入口',
+      appTargets: '本机应用',
+      webTargetHint: '网址入口',
+      appTargetHint: '本机 exe',
+      addWebTarget: '添加网页',
+      addAppTarget: '添加本机应用',
+      appOnboardingTitle: '还没有本机应用入口',
+      appOnboardingHint: 'ChatGPT 桌面版、豆包、zcode 都可以加。路径这样找：右键桌面快捷方式 → 属性 → 目标，复制 exe 路径；进程名填 exe 文件名（可选，填了才会判断是否已运行）。',
       addTarget: '添加入口',
       addTargetHint: '网页或本机应用',
       editTarget: '编辑入口',
@@ -93,6 +101,13 @@ window.__ModuleLoader__.load({
       errUrl: '请填写有效的 http(s) 网址',
       errPath: '请填写程序路径',
       errColor: '颜色格式不对',
+      checkTarget: '检查路径与进程',
+      checking: '检查中…',
+      pathExists: '路径存在',
+      pathMissing: '路径不存在',
+      processRunning: '进程运行中',
+      processNotRunning: '进程未运行',
+      checkFailed: '检查失败',
       noTargets: '还没有入口',
       noTargetsHint: '先加一个网页或应用入口。',
       addFirstTarget: '去添加入口',
@@ -203,7 +218,15 @@ window.__ModuleLoader__.load({
       example2: 'Rewrite this weekly report as five conclusions for my manager.',
       example3: 'Break this requirement into priorities and risks.',
       targets: 'Targets',
-      targetsHint: 'Web targets open directly; app targets are checked by process first and started only when absent.',
+      targetsHint: 'Web targets open directly; app targets check the process first and start only when absent.',
+      webTargets: 'Web targets',
+      appTargets: 'Native apps',
+      webTargetHint: 'Web URL',
+      appTargetHint: 'Local exe',
+      addWebTarget: 'Add web target',
+      addAppTarget: 'Add native app',
+      appOnboardingTitle: 'No native app targets yet',
+      appOnboardingHint: 'Add ChatGPT desktop, Doubao, zcode, and more. To find the path: right-click the shortcut → Properties → Target, then copy the exe path. The process name is optional; when set, the plugin checks it before starting.',
       addTarget: 'Add target',
       addTargetHint: 'Web or local app',
       editTarget: 'Edit target',
@@ -230,6 +253,13 @@ window.__ModuleLoader__.load({
       errUrl: 'Enter a valid http(s) URL',
       errPath: 'Enter the app path',
       errColor: 'Invalid color',
+      checkTarget: 'Check path & process',
+      checking: 'Checking…',
+      pathExists: 'Path exists',
+      pathMissing: 'Path not found',
+      processRunning: 'Process is running',
+      processNotRunning: 'Process is not running',
+      checkFailed: 'Check failed',
       noTargets: 'No targets yet',
       noTargetsHint: 'Add a web or app target first.',
       addFirstTarget: 'Add a target',
@@ -538,11 +568,11 @@ window.__ModuleLoader__.load({
       return t('statePending');
     }
 
-    function blankTarget() {
+    function blankTarget(kind = 'web') {
       return {
         id: `t_${Math.random().toString(36).slice(2, 12)}`,
         name: '',
-        kind: 'web',
+        kind: kind === 'app' ? 'app' : 'web',
         url: '',
         appPath: '',
         processName: '',
@@ -719,6 +749,8 @@ window.__ModuleLoader__.load({
       const launches = data.launches || [];
       const prompts = data.prompts || [];
       const targets = data.targets || [];
+      const webTargets = targets.filter((target) => target.kind === 'web');
+      const appTargets = targets.filter((target) => target.kind === 'app');
 
       const launchMap = useMemo(() => {
         const map = new Map();
@@ -785,6 +817,46 @@ window.__ModuleLoader__.load({
         setTagFilter('');
       }
 
+      function targetCard(target) {
+        return h('button', {
+          key: target.id,
+          className: 'lp-target',
+          type: 'button',
+          disabled: !canLaunch,
+          title: `${t('launchHint')} ${target.name}`,
+          onClick: () => onLaunch(target),
+          style: {
+            borderColor: hexA(target.color, 0.32),
+            background: `linear-gradient(180deg, ${hexA(target.color, 0.10)}, ${hexA(target.color, 0.04)})`,
+          },
+        },
+          h('span', { className: 'lp-target-text' },
+            h('span', { className: 'lp-target-name' },
+              h('span', { className: 'lp-dot', style: { background: target.color } }),
+              target.name),
+            h('span', { className: 'lp-target-meta' },
+              busy === target.id
+                ? t('opening')
+                : target.kind === 'web'
+                  ? t('web')
+                  : `${t('app')}${target.processName ? ' · ' + target.processName : ''}`)),
+          h('span', { className: 'lp-target-go' }, h(Icon, { name: 'arrow', size: 14 })));
+      }
+
+      function addTargetCard(kind) {
+        const app = kind === 'app';
+        return h('button', {
+          key: `add-${kind}`,
+          className: 'lp-target lp-target-add',
+          type: 'button',
+          onClick: () => onAddTarget(kind),
+        },
+          h(Icon, { name: 'plus', size: 16 }),
+          h('span', { className: 'lp-target-text' },
+            h('span', { className: 'lp-target-name' }, app ? t('addAppTarget') : t('addWebTarget')),
+            h('span', { className: 'lp-target-meta' }, app ? t('appTargetHint') : t('webTargetHint'))));
+      }
+
       return h('div', { className: 'lp-launch-view' },
         h('section', { className: 'lp-composer' },
           h('div', { className: 'lp-composer-head' },
@@ -822,45 +894,31 @@ window.__ModuleLoader__.load({
           h('span', { className: 'lp-step-title' }, t('stepTarget')),
           h('span', { className: 'lp-step-meta' }, t('stepTargetHint'))),
 
-        targets.length === 0
-          ? h('div', { className: 'lp-empty lp-empty-targets' },
-            h('h3', null, t('noTargets')),
-            h('p', null, t('noTargetsHint')),
-            h('button', { className: 'lp-btn lp-btn-primary', type: 'button', onClick: onAddTarget }, t('addFirstTarget')))
-          : h('div', { className: 'lp-targets' },
-            targets.map((target) => h('button', {
-              key: target.id,
-              className: 'lp-target',
-              type: 'button',
-              disabled: !canLaunch,
-              title: `${t('launchHint')} ${target.name}`,
-              onClick: () => onLaunch(target),
-              style: {
-                borderColor: hexA(target.color, 0.32),
-                background: `linear-gradient(180deg, ${hexA(target.color, 0.10)}, ${hexA(target.color, 0.04)})`,
-              },
-            },
-              h('span', { className: 'lp-target-text' },
-                h('span', { className: 'lp-target-name' },
-                  h('span', { className: 'lp-dot', style: { background: target.color } }),
-                  target.name),
-                h('span', { className: 'lp-target-meta' },
-                  busy === target.id
-                    ? t('opening')
-                    : target.kind === 'web'
-                      ? t('web')
-                      : `${t('app')}${target.processName ? ' · ' + target.processName : ''}`)),
-              h('span', { className: 'lp-target-go' }, h(Icon, { name: 'arrow', size: 14 })))),
-            h('button', {
-              key: 'add-target',
-              className: 'lp-target lp-target-add',
-              type: 'button',
-              onClick: onAddTarget,
-            },
-              h(Icon, { name: 'plus', size: 16 }),
-              h('span', { className: 'lp-target-text' },
-                h('span', { className: 'lp-target-name' }, t('addTarget')),
-                h('span', { className: 'lp-target-meta' }, t('addTargetHint'))))),
+        h('div', { className: 'lp-target-group' },
+          h('div', { className: 'lp-target-group-head' },
+            h('span', null, t('webTargets')),
+            h('span', { className: 'lp-target-group-count' }, webTargets.length)),
+          h('div', { className: 'lp-targets' },
+            webTargets.map(targetCard),
+            addTargetCard('web'))),
+
+        h('div', { className: 'lp-target-group' },
+          h('div', { className: 'lp-target-group-head' },
+            h('span', null, t('appTargets')),
+            h('span', { className: 'lp-target-group-count' }, appTargets.length)),
+          appTargets.length === 0
+            ? h('div', { className: 'lp-app-onboarding' },
+              h('div', { className: 'lp-app-onboarding-text' },
+                h('strong', null, t('appOnboardingTitle')),
+                h('p', null, t('appOnboardingHint'))),
+              h('button', {
+                className: 'lp-btn lp-btn-primary',
+                type: 'button',
+                onClick: () => onAddTarget('app'),
+              }, h(Icon, { name: 'plus' }), t('addAppTarget')))
+            : h('div', { className: 'lp-targets' },
+              appTargets.map(targetCard),
+              addTargetCard('app'))),
 
         h('p', { className: 'lp-flow' },
           h('span', null, t('flowStep1')),
@@ -959,15 +1017,34 @@ window.__ModuleLoader__.load({
     function TargetForm({ t, initial, isNew, onSave, onCancel }) {
       const [draft, setDraft] = useState(initial);
       const [error, setError] = useState('');
+      const [check, setCheck] = useState(null);
 
       useEffect(() => {
         setDraft(initial);
         setError('');
+        setCheck(null);
       }, [initial]);
 
       function update(patch) {
         setDraft((previous) => ({ ...previous, ...patch }));
         setError('');
+        setCheck(null);
+      }
+
+      async function runCheck() {
+        setCheck({ status: 'checking' });
+        try {
+          const result = await request('/check', {
+            method: 'POST',
+            body: {
+              appPath: draft.appPath.trim(),
+              processName: draft.processName.trim(),
+            },
+          });
+          setCheck({ status: 'done', ...result });
+        } catch (failure) {
+          setCheck({ status: 'error', message: failure.message });
+        }
       }
 
       function submit(event) {
@@ -1076,6 +1153,29 @@ window.__ModuleLoader__.load({
               onChange: (event) => update({ color: event.target.value }),
             }))
           : null,
+        draft.kind === 'app'
+          ? h('div', { className: 'lp-form-check' },
+            h('button', {
+              className: 'lp-btn',
+              type: 'button',
+              onClick: runCheck,
+              disabled: check?.status === 'checking',
+            }, check?.status === 'checking' ? t('checking') : t('checkTarget')),
+            check?.status === 'done'
+              ? h('span', { className: 'lp-check' },
+                check.exists === null
+                  ? null
+                  : h('span', { className: check.exists ? 'lp-check-ok' : 'lp-check-bad' },
+                    check.exists ? t('pathExists') : t('pathMissing')),
+                check.exists !== null && check.running !== null ? ' · ' : null,
+                check.running === null
+                  ? null
+                  : h('span', { className: check.running ? 'lp-check-ok' : 'lp-check-bad' },
+                    check.running ? t('processRunning') : t('processNotRunning')))
+              : check?.status === 'error'
+                ? h('span', { className: 'lp-check lp-check-bad' }, `${t('checkFailed')}: ${check.message}`)
+                : null)
+          : null,
         error !== '' ? h('div', { className: 'lp-form-error' }, error) : null,
         h('div', { className: 'lp-form-actions' },
           h('button', { className: 'lp-btn', type: 'button', onClick: onCancel }, t('cancel')),
@@ -1132,8 +1232,13 @@ window.__ModuleLoader__.load({
               h('button', {
                 className: 'lp-btn',
                 type: 'button',
-                onClick: () => { onSetSettingsError(''); setEditing({ mode: 'new', target: blankTarget() }); },
-              }, h(Icon, { name: 'plus' }), t('addTarget')),
+                onClick: () => { onSetSettingsError(''); setEditing({ mode: 'new', target: blankTarget('web') }); },
+              }, h(Icon, { name: 'plus' }), t('addWebTarget')),
+              h('button', {
+                className: 'lp-btn',
+                type: 'button',
+                onClick: () => { onSetSettingsError(''); setEditing({ mode: 'new', target: blankTarget('app') }); },
+              }, h(Icon, { name: 'plus' }), t('addAppTarget')),
               h('button', {
                 className: 'lp-btn',
                 type: 'button',
@@ -1470,9 +1575,9 @@ window.__ModuleLoader__.load({
         }
       }, [t, showToast, load]);
 
-      function openAddTarget() {
+      function openAddTarget(kind = 'web') {
         setView('settings');
-        setEditing({ mode: 'new', target: blankTarget() });
+        setEditing({ mode: 'new', target: blankTarget(kind) });
         setSettingsError('');
         pageRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -1611,6 +1716,15 @@ html[data-platform='darwin'] .lp-wrap{padding-top:calc(28px + var(--dsh-frame-to
 .lp-btn-danger{color:var(--dsw-alias-state-error-primary)}
 .lp-btn-danger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover-danger)}
 .lp-targets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:0}
+.lp-target-group{margin-top:14px}
+.lp-target-group:first-of-type{margin-top:0}
+.lp-target-group-head{display:flex;align-items:center;gap:8px;margin:0 2px 8px;font-size:11px;color:var(--dsw-alias-label-tertiary)}
+.lp-target-group-head::after{content:'';flex:1;height:1px;background:var(--dsw-alias-border-l1)}
+.lp-target-group-count{font-variant-numeric:tabular-nums}
+.lp-app-onboarding{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-1);padding:12px 14px}
+.lp-app-onboarding-text{flex:1;min-width:240px}
+.lp-app-onboarding-text strong{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.lp-app-onboarding-text p{margin:4px 0 0;font-size:10.5px;color:var(--dsw-alias-label-tertiary);line-height:1.6}
 .lp-target{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);cursor:pointer;text-align:left;transition:transform .12s,border-color .12s;min-height:66px;font-family:inherit}
 .lp-target:hover:not(:disabled){transform:translateY(-1px);border-color:var(--dsw-alias-border-l3)}
 .lp-target:disabled{opacity:.5;cursor:not-allowed}
@@ -1696,6 +1810,10 @@ html[data-platform='darwin'] .lp-wrap{padding-top:calc(28px + var(--dsh-frame-to
 .lp-color{width:100%;height:31px;padding:2px!important;cursor:pointer}
 .lp-form-actions{grid-column:1/-1;display:flex;gap:7px;justify-content:flex-end;margin-top:4px}
 .lp-form-error{grid-column:1/-1;font-size:11px;color:var(--dsw-alias-state-error-primary)}
+.lp-form-check{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
+.lp-check{font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
+.lp-check-ok{color:var(--dsw-alias-state-success-primary)}
+.lp-check-bad{color:var(--dsw-alias-state-error-primary)}
 .lp-data-path{font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);border-radius:7px;padding:7px 9px;word-break:break-all;margin-bottom:10px}
 .lp-data-actions{display:flex;gap:7px;flex-wrap:wrap}
 .lp-about{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--dsw-alias-label-tertiary)}

@@ -56,6 +56,20 @@ Click the same prompt into several targets in a row: the plugin reuses the promp
 
 The browser choice is in **Settings → Opening method**. The process check is Windows-first; on macOS and Linux an app target is started directly.
 
+### Add a native app
+
+The five seeded targets are web pages. A native app path is specific to your machine, so it is added once:
+
+1. Find the executable: right-click the desktop or Start-menu shortcut → **Properties → Target**, or open the app and use **Task Manager → Open file location**.
+2. In Launchpad, click **Add native app** in the **Native apps** group (or **Settings → Add native app**).
+3. Fill in the name, keep the kind on **App**, paste the absolute `.exe` path, and optionally the process name (for example `ChatGPT.exe`).
+4. Click **Check path & process**; the form reports whether the path exists and whether the process is running.
+5. Save, then click the app card. The prompt is copied; if the process is not running, the exe starts. If it is already running, the plugin does not start a second copy and does not steal focus — switch to it and paste.
+
+The same flow works for ChatGPT desktop, Doubao, and any GUI agent. A CLI-only agent needs a command target, which this version does not have; tell the author the launch command if you need it.
+
+DSH itself is the window this page runs in. To send the prompt to a new DSH session, paste it there directly. A one-click DSH session would need a command or deep-link target, which is outside this version.
+
 The plugin only launches targets **you** stored in your profile. The browser half sends a target id, never a command string.
 
 ## Data and privacy

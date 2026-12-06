@@ -12,7 +12,10 @@ async function startServer(t, { getConnection } = {}) {
   const store = new LaunchpadStore({ dir });
   const handler = createApiHandler({
     store,
-    launcher: { launch: async () => ({ status: 'opened', detail: '' }) },
+    launcher: {
+      launch: async () => ({ status: 'opened', detail: '' }),
+      isRunning: async () => ({ running: false, checked: true }),
+    },
     meta: { version: '0.1.0-test', platform: process.platform },
     getConnection,
   });
@@ -66,6 +69,21 @@ test('launch records one prompt and reuses it for a second target', async (t) =>
   const secondBody = await second.json();
   assert.equal(secondBody.data.prompts.length, 1);
   assert.equal(secondBody.data.launches.length, 2);
+});
+
+test('the path and process check reports what it saw', async (t) => {
+  const { base } = await startServer(t);
+  const existing = await post(base, '/check', { appPath: process.execPath, processName: 'node' });
+  assert.equal(existing.status, 200);
+  const existingBody = await existing.json();
+  assert.equal(existingBody.exists, true);
+  assert.equal(existingBody.running, false);
+
+  const missing = await post(base, '/check', { appPath: 'C:\\definitely-missing\\App.exe', processName: '' });
+  assert.equal(missing.status, 200);
+  const missingBody = await missing.json();
+  assert.equal(missingBody.exists, false);
+  assert.equal(missingBody.running, null);
 });
 
 test('invalid launch requests are refused with stable codes', async (t) => {

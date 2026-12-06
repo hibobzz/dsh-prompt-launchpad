@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { StoreError } from './store.js';
 import { ValidationError } from './validate.js';
 import { defaultTargets } from './defaults.js';
@@ -240,6 +241,30 @@ export function createApiHandler({ store, launcher, meta, getConnection }) {
     }
 
     const body = await readJsonBody(request);
+
+    if (route === '/check') {
+      const appPath = typeof body?.appPath === 'string' ? body.appPath.trim() : '';
+      const processName = typeof body?.processName === 'string' ? body.processName.trim() : '';
+      let exists = null;
+      if (appPath !== '') {
+        try {
+          exists = fs.statSync(appPath).isFile();
+        } catch {
+          exists = false;
+        }
+      }
+      let running = null;
+      if (processName !== '' && typeof launcher?.isRunning === 'function') {
+        try {
+          const result = await launcher.isRunning(processName);
+          running = result?.running === true;
+        } catch {
+          running = null;
+        }
+      }
+      sendJson(response, 200, { exists, running });
+      return;
+    }
 
     if (route === '/launch') {
       sendJson(response, 200, await launchTarget(body));
