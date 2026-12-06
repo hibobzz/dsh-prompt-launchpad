@@ -1,0 +1,10 @@
+# 真实数据（提示词可能含敏感信息，永不入库）
+data/
+
+# 依赖与构建产物
+node_modules/
+dist/
+
+# 临时草稿
+prototype/_*
+*.local
