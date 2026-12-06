@@ -1426,10 +1426,11 @@ window.__ModuleLoader__.load({
           setData(payload.data);
           setError(null);
           showToast(t('recovered'), 'ok');
+          void load();
         } catch (failure) {
           showToast(failure.message, 'error');
         }
-      }, [t, showToast]);
+      }, [t, showToast, load]);
 
       function openAddTarget() {
         setView('settings');
