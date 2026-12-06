@@ -10,24 +10,24 @@ Two external accounts are needed: **GitHub** (repository + the awesome-dsh-plugi
 - Registry entry: [awesome-dsh-plugin.yml](awesome-dsh-plugin.yml).
 - PR body: [PR_BODY.md](PR_BODY.md).
 
-## 1. Create the GitHub repository
+## 1. Push the repository (already created)
 
-Create a **public** repo named `dsh-prompt-launchpad` under your account, without a README (the local repo already has one).
+Created: <https://github.com/hibobzz/dsh-prompt-launchpad> — public, empty, default branch `main`.
 
-Web UI: <https://github.com/new> → name `dsh-prompt-launchpad` → Public → Create.
-
-Then push:
+The local `origin` points at it. Push:
 
 ```sh
 cd C:\Users\xlk\Documents\deepseek-harness\default-workspace\ai-launchpad
-git remote add origin https://github.com/<github-owner>/dsh-prompt-launchpad.git
 git push -u origin main
 ```
 
-Or with GitHub CLI installed:
+When Git asks for credentials: username `hibobzz`, password = a **fine-grained PAT** with `Contents: Read and write` for this repository (GitHub no longer accepts account passwords). Or use GitHub Desktop / SSH.
+
+If `origin` is ever missing:
 
 ```sh
-gh repo create <github-owner>/dsh-prompt-launchpad --public --source=. --remote=origin --push
+git remote add origin https://github.com/hibobzz/dsh-prompt-launchpad.git
+git push -u origin main
 ```
 
 ## 2. Add the `dsh-plugin` topic
@@ -36,28 +36,9 @@ GitHub repo → **About** (gear) → **Topics** → add `dsh-plugin` → Save.
 
 This is an independent discovery channel; the curated list also requires it.
 
-## 3. Add repository metadata to `package.json`
+## 3. Repository metadata (already added)
 
-After the repo exists, add these next to `author`:
-
-```json
-"repository": {
-  "type": "git",
-  "url": "git+https://github.com/<github-owner>/dsh-prompt-launchpad.git"
-},
-"homepage": "https://github.com/<github-owner>/dsh-prompt-launchpad#readme",
-"bugs": {
-  "url": "https://github.com/<github-owner>/dsh-prompt-launchpad/issues"
-},
-```
-
-Commit and push:
-
-```sh
-git add package.json
-git commit -m "chore: add repository metadata"
-git push
-```
+`package.json` already has `repository`, `homepage`, and `bugs` pointing at the repo; the first push carries them. No edit needed unless the repository moves.
 
 ## 4. Publish to npm
 
@@ -92,26 +73,26 @@ The repo must be **at least 1 day old** for the awesome CI. You can open the PR 
 
 ```sh
 # fork https://github.com/awesome-dsh-plugin/awesome-dsh-plugin first
-git clone https://github.com/<github-owner>/awesome-dsh-plugin.git
+git clone https://github.com/hibobzz/awesome-dsh-plugin.git
 cd awesome-dsh-plugin
-git checkout -b add-<github-owner>-dsh-prompt-launchpad
+git checkout -b add-hibobzz-dsh-prompt-launchpad
 
-# copy the prepared entry and replace <github-owner>
-#   data/plugins/<github-owner>__dsh-prompt-launchpad.yml
+# copy the prepared entry and replace hibobzz
+#   data/plugins/hibobzz__dsh-prompt-launchpad.yml
 ```
 
-Copy [awesome-dsh-plugin.yml](awesome-dsh-plugin.yml), replace every `<github-owner>`, and save it as:
+Copy [awesome-dsh-plugin.yml](awesome-dsh-plugin.yml), replace every `hibobzz`, and save it as:
 
 ```
-data/plugins/<github-owner>__dsh-prompt-launchpad.yml
+data/plugins/hibobzz__dsh-prompt-launchpad.yml
 ```
 
 Then:
 
 ```sh
-git add data/plugins/<github-owner>__dsh-prompt-launchpad.yml
-git commit -m "Add <github-owner>/dsh-prompt-launchpad"
-git push origin add-<github-owner>-dsh-prompt-launchpad
+git add data/plugins/hibobzz__dsh-prompt-launchpad.yml
+git commit -m "Add hibobzz/dsh-prompt-launchpad"
+git push origin add-hibobzz-dsh-prompt-launchpad
 ```
 
 Open the PR against `awesome-dsh-plugin:main` with [PR_BODY.md](PR_BODY.md) as the body. A maintainer/CI will point out anything to change; push fixes to the same branch.

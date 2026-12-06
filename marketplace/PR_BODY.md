@@ -1,15 +1,15 @@
 # PR to awesome-dsh-plugin
 
-Replace every `<github-owner>` and `<created-at>` before opening the PR.
+Repository: `hibobzz/dsh-prompt-launchpad`; created `2026-12-06T07:41:30Z`.
 
 ---
 
-- [x] I added **one file** at `data/plugins/<github-owner>__dsh-prompt-launchpad.yml` — that single file is the whole submission.
+- [x] I added **one file** at `data/plugins/hibobzz__dsh-prompt-launchpad.yml` — that single file is the whole submission.
 - [x] My repo's `package.json` declares **`dsh.bundle`** (`dsh.bundle.patch: ./cordis.patch.yml`) and **`dsh.client`** for the browser half.
-- [ ] My repo is at least **1 day old** — created `<created-at>`. If this box is still open, the CI re-runs by itself; no resubmission needed.
+- [ ] My repo is at least **1 day old** — created `2026-12-06T07:41:30Z`. If this box is still open, the CI re-runs by itself; no resubmission needed.
 - [x] `category: ui` — it is a sidebar page and a launcher.
 - [x] Description states what the plugin does, no superlatives.
-- [x] My repo has the `dsh-plugin` topic.
+- [ ] Add the `dsh-plugin` topic in the repo's About panel before opening the PR.
 
 ## What it does
 
@@ -59,5 +59,5 @@ dsh plugin --profile <profile> add dsh-prompt-launchpad
 or from the repo:
 
 ```sh
-dsh plugin --profile <profile> add https://github.com/<github-owner>/dsh-prompt-launchpad
+dsh plugin --profile <profile> add https://github.com/hibobzz/dsh-prompt-launchpad
 ```

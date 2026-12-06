@@ -87,5 +87,5 @@ The short version:
 - **Category:** UI
 - **Tags:** `dsh`, `deepseek-harness`, `prompt`, `launcher`, `clipboard`, `chatgpt`, `deepseek`, `doubao`, `local-first`, `productivity`
 - **Package:** `dsh-prompt-launchpad@0.1.0`
-- **Repository:** `https://github.com/<github-owner>/dsh-prompt-launchpad`
+- **Repository:** `https://github.com/hibobzz/dsh-prompt-launchpad`
 - **License:** MIT

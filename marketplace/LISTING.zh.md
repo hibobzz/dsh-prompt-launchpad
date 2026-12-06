@@ -82,5 +82,5 @@
 - **分类：** UI
 - **标签：** `dsh`、`deepseek-harness`、`prompt`、`launcher`、`clipboard`、`chatgpt`、`deepseek`、`doubao`、`local-first`、`productivity`
 - **包名：** `dsh-prompt-launchpad@0.1.0`
-- **仓库：** `https://github.com/<github-owner>/dsh-prompt-launchpad`
+- **仓库：** `https://github.com/hibobzz/dsh-prompt-launchpad`
 - **License：** MIT
