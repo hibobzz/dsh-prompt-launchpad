@@ -29,7 +29,7 @@ window.__ModuleLoader__.load({
       placeholder: '写下这次任务的首轮提示词…',
       copyOnly: '仅复制',
       clear: '清空',
-      hint: '点击入口 = 复制 + 唤醒。网页按设置里的打开方式打开（默认 Edge）；原生应用按进程名判断是否已运行。到入口里 Ctrl+V 即可。',
+      hint: '点击入口 = 复制 + 唤醒。网页按设置里的打开方式打开（默认 Edge）；原生应用按进程名判断是否已运行，已运行则只复制、不抢焦点。到入口里 Ctrl+V 即可。',
       needText: '先写一段提示词',
       copyFailed: '复制失败，请手动复制',
       copied: '已复制',
@@ -61,6 +61,7 @@ window.__ModuleLoader__.load({
       targets: '入口',
       targetsHint: '网页入口会直接打开；应用入口会先查进程，没开才启动。',
       addTarget: '添加入口',
+      addTargetHint: '网页或本机应用',
       editTarget: '编辑入口',
       deleteTarget: '删除入口',
       confirmDeleteTarget: '确定删除这个入口？历史记录会保留。',
@@ -97,6 +98,7 @@ window.__ModuleLoader__.load({
       dataHint: '所有提示词和记录只存在这台机器上，不上传网络。',
       dataPath: '数据位置',
       export: '导出 JSON',
+      import: '导入 JSON',
       imported: '导入完成',
       importFailed: '导入失败',
       confirmImport: '导入会替换当前全部数据（会先自动备份）。继续？',
@@ -122,10 +124,17 @@ window.__ModuleLoader__.load({
       dataCorrupt: '数据文件损坏',
       dataCorruptHint: '原文件没有被覆盖。你可以先手动备份，或让插件备份后重建一个空账本。',
       confirmRecover: '把损坏的数据文件改名备份，然后重建空账本？',
+      recover: '重建数据',
       recovered: '已重建数据文件',
       apiError: '连不上本地服务',
       loading: '正在读取本地记录…',
       retry: '重试',
+      createdAt: '创建于',
+      stateSent: '已发',
+      stateStarted: '已启动',
+      stateAlready: '已运行',
+      stateFailed: '失败',
+      statePending: '记录',
       'tag.cost': '成本',
       'tag.hiring': '招聘',
       'tag.report': '周报',
@@ -150,7 +159,7 @@ window.__ModuleLoader__.load({
       placeholder: 'Write the first prompt for this task…',
       copyOnly: 'Copy only',
       clear: 'Clear',
-      hint: 'Click a target to copy and wake it. Web targets use the browser selected in Settings (Edge by default); app targets are checked by process name first. Paste with Ctrl+V in the target.',
+      hint: 'Click a target to copy and wake it. Web targets use the browser selected in Settings (Edge by default); app targets are checked by process name first, and an already-running app is not focused. Paste with Ctrl+V in the target.',
       needText: 'Write a prompt first',
       copyFailed: 'Copy failed — copy manually',
       copied: 'Copied',
@@ -182,6 +191,7 @@ window.__ModuleLoader__.load({
       targets: 'Targets',
       targetsHint: 'Web targets open directly; app targets are checked by process first and started only when absent.',
       addTarget: 'Add target',
+      addTargetHint: 'Web or local app',
       editTarget: 'Edit target',
       deleteTarget: 'Delete target',
       confirmDeleteTarget: 'Delete this target? Its history is kept.',
@@ -218,6 +228,7 @@ window.__ModuleLoader__.load({
       dataHint: 'Prompts and launch records stay on this machine and are never uploaded.',
       dataPath: 'Data location',
       export: 'Export JSON',
+      import: 'Import JSON',
       imported: 'Import complete',
       importFailed: 'Import failed',
       confirmImport: 'Importing replaces all current data (a backup is written first). Continue?',
@@ -243,10 +254,17 @@ window.__ModuleLoader__.load({
       dataCorrupt: 'The data file is corrupted',
       dataCorruptHint: 'The original file was not overwritten. Back it up manually, or let the plugin rename it and start a fresh ledger.',
       confirmRecover: 'Rename the corrupted data file as a backup and start a fresh ledger?',
+      recover: 'Reset data',
       recovered: 'Data file rebuilt',
       apiError: 'Cannot reach the local service',
       loading: 'Reading the local ledger…',
       retry: 'Retry',
+      createdAt: 'Created',
+      stateSent: 'Sent',
+      stateStarted: 'Started',
+      stateAlready: 'Running',
+      stateFailed: 'Failed',
+      statePending: 'Recorded',
       'tag.cost': 'Cost',
       'tag.hiring': 'Hiring',
       'tag.report': 'Report',
@@ -492,6 +510,14 @@ window.__ModuleLoader__.load({
       return t('pending');
     }
 
+    function launchStateLabel(t, status) {
+      if (status === 'opened') return t('stateSent');
+      if (status === 'started') return t('stateStarted');
+      if (status === 'already-running') return t('stateAlready');
+      if (status === 'failed') return t('stateFailed');
+      return t('statePending');
+    }
+
     function blankTarget() {
       return {
         id: `t_${Math.random().toString(36).slice(2, 12)}`,
@@ -559,17 +585,26 @@ window.__ModuleLoader__.load({
         setTagDraft('');
       }
 
+      const latestAt = launches.length > 0 ? launches[0].at : prompt.createdAt;
       return h('article', { className: 'lp-card' },
         h('div', { className: 'lp-card-top' },
-          h('time', { className: 'lp-card-time' }, formatTime(prompt.createdAt)),
+          h('time', {
+            className: 'lp-card-time',
+            title: `${t('createdAt')} ${formatTime(prompt.createdAt)}`,
+          }, formatTime(latestAt)),
           h('div', { className: 'lp-launches' },
             launches.map((launch) => h('span', {
               key: launch.id,
-              className: 'lp-launch',
+              className: cx(
+                'lp-launch',
+                launch.status === 'failed' && 'is-error',
+                launch.status === 'already-running' && 'is-muted',
+              ),
               title: `${formatTime(launch.at)} · ${statusLabel(t, launch.status)}`,
             },
               h('span', { className: 'lp-dot', style: { background: launch.targetColor } }),
-              launch.targetName))),
+              launch.targetName,
+              h('span', { className: 'lp-launch-state' }, launchStateLabel(t, launch.status))))),
           h('div', { className: 'lp-card-actions' },
             h('button', {
               className: 'lp-icon-btn',
@@ -658,7 +693,7 @@ window.__ModuleLoader__.load({
         t, data, text, setText, inputRef, onLaunch, onCopyOnly, onCopyPrompt, busy,
         query, setQuery, range, setRange, targetFilter, setTargetFilter,
         tagFilter, setTagFilter, onLoad, onDelete, onAddTag, onRemoveTag,
-        onSettings, onDeletePrompt,
+        onAddTarget, onDeletePrompt,
       } = props;
 
       const launches = data.launches || [];
@@ -721,7 +756,6 @@ window.__ModuleLoader__.load({
       const weekCount = launches.filter((launch) => Date.parse(launch.at) >= startOfWeek().getTime()).length;
       const todayCount = launches.filter((launch) => Date.parse(launch.at) >= startOfDay().getTime()).length;
       const activeFilters = query !== '' || range !== 'all' || targetFilter !== '' || tagFilter !== '';
-      const firstTarget = targets[0];
       const canLaunch = text.trim() !== '' && busy === null;
 
       function clearFilters() {
@@ -729,13 +763,6 @@ window.__ModuleLoader__.load({
         setRange('all');
         setTargetFilter('');
         setTagFilter('');
-      }
-
-      function onKeyDown(event) {
-        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-          event.preventDefault();
-          if (firstTarget !== undefined) onLaunch(firstTarget);
-        }
       }
 
       return h('div', { className: 'lp-launch' },
@@ -749,7 +776,6 @@ window.__ModuleLoader__.load({
             placeholder: t('placeholder'),
             'aria-label': t('placeholder'),
             onChange: (event) => setText(event.target.value),
-            onKeyDown,
           }),
           h('div', { className: 'lp-composer-bar' },
             h('span', { className: 'lp-count' }, `${text.length} / ${MAX_TEXT}`),
@@ -771,7 +797,7 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'lp-empty lp-empty-targets' },
             h('h3', null, t('noTargets')),
             h('p', null, t('noTargetsHint')),
-            h('button', { className: 'lp-btn lp-btn-primary', type: 'button', onClick: onSettings }, t('addFirstTarget')))
+            h('button', { className: 'lp-btn lp-btn-primary', type: 'button', onClick: onAddTarget }, t('addFirstTarget')))
           : h('div', { className: 'lp-targets' },
             targets.map((target) => h('button', {
               key: target.id,
@@ -793,7 +819,15 @@ window.__ModuleLoader__.load({
                   ? t('opening')
                   : target.kind === 'web'
                     ? t('web')
-                    : `${t('app')}${target.processName ? ' · ' + target.processName : ''}`)))),
+                    : `${t('app')}${target.processName ? ' · ' + target.processName : ''}`))),
+            h('button', {
+              key: 'add-target',
+              className: 'lp-target lp-target-add',
+              type: 'button',
+              onClick: onAddTarget,
+            },
+              h('span', { className: 'lp-target-name' }, h(Icon, { name: 'plus' }), t('addTarget')),
+              h('span', { className: 'lp-target-meta' }, t('addTargetHint')))),
 
         h('p', { className: 'lp-hint' }, t('hint')),
 
@@ -1179,6 +1213,9 @@ window.__ModuleLoader__.load({
           setMeta(payload.meta);
           setError(null);
         } catch (failure) {
+          // A corrupt file after a successful first load must still reach the
+          // recovery panel; a banner alone would retry forever.
+          if (failure && failure.code === 'data_corrupt') setData(null);
           setError(failure);
         } finally {
           setLoading(false);
@@ -1387,13 +1424,19 @@ window.__ModuleLoader__.load({
         try {
           const payload = await request('/recover', { method: 'POST' });
           setData(payload.data);
-          setMeta((previous) => previous);
           setError(null);
           showToast(t('recovered'), 'ok');
         } catch (failure) {
           showToast(failure.message, 'error');
         }
       }, [t, showToast]);
+
+      function openAddTarget() {
+        setView('settings');
+        setEditing({ mode: 'new', target: blankTarget() });
+        setSettingsError('');
+        pageRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      }
 
       function openSettings() {
         setView('settings');
@@ -1479,7 +1522,7 @@ window.__ModuleLoader__.load({
               onDelete: deletePrompt,
               onAddTag: addTag,
               onRemoveTag: removeTag,
-              onSettings: openSettings,
+              onAddTarget: openAddTarget,
               onDeletePrompt: deletePrompt,
             })),
         h('textarea', {
@@ -1526,6 +1569,9 @@ html[data-platform='darwin'] .lp-wrap{padding-top:calc(24px + var(--dsh-frame-to
 .lp-target{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);cursor:pointer;text-align:left;transition:transform .12s,border-color .12s;min-height:58px;font-family:inherit}
 .lp-target:hover:not(:disabled){transform:translateY(-1px);border-color:var(--dsw-alias-border-l3)}
 .lp-target:disabled{opacity:.5;cursor:not-allowed}
+.lp-target-add{border-style:dashed;background:transparent;align-items:center;justify-content:center;color:var(--dsw-alias-label-tertiary)}
+.lp-target-add:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l3)}
+.lp-target-add .lp-target-name{font-weight:500;gap:5px}
 .lp-target-name{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600}
 .lp-dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
 .lp-target-meta{font-size:10.5px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -1552,6 +1598,10 @@ html[data-platform='darwin'] .lp-wrap{padding-top:calc(24px + var(--dsh-frame-to
 .lp-card-time{font-size:10.5px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums;min-width:34px}
 .lp-launches{display:flex;gap:4px;flex-wrap:wrap}
 .lp-launch{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;padding:2px 7px;font-size:10.5px;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2)}
+.lp-launch-state{font-size:9.5px;color:var(--dsw-alias-label-tertiary);border-left:1px solid var(--dsw-alias-border-l2);padding-left:4px;margin-left:1px;white-space:nowrap}
+.lp-launch.is-error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
+.lp-launch.is-error .lp-launch-state{color:inherit;border-left-color:currentColor;opacity:.8}
+.lp-launch.is-muted{opacity:.72}
 .lp-card-actions{margin-left:auto;display:flex;gap:1px;opacity:.55;transition:.12s}
 .lp-card:hover .lp-card-actions,.lp-card:focus-within .lp-card-actions{opacity:1}
 .lp-card-text{margin:7px 0 8px;font-size:13px;line-height:1.68;color:var(--dsw-alias-label-primary);white-space:pre-wrap;cursor:pointer;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
