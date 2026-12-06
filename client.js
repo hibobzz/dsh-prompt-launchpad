@@ -26,6 +26,13 @@ window.__ModuleLoader__.load({
       settingsHint: '管理入口、打开方式和本地数据。',
       back: '返回',
       refresh: '刷新',
+      stepCompose: '写下首轮提示词',
+      stepComposeHint: '长文本可粘贴',
+      stepTarget: '选择入口',
+      stepTargetHint: '点击即复制并打开',
+      flowStep1: '① 点击入口',
+      flowStep2: '② 到入口里 Ctrl+V',
+      flowStep3: '③ 回来看记录',
       placeholder: '写下这次任务的首轮提示词…',
       copyOnly: '仅复制',
       clear: '清空',
@@ -156,6 +163,13 @@ window.__ModuleLoader__.load({
       settingsHint: 'Manage targets, the browser, and local data.',
       back: 'Back',
       refresh: 'Refresh',
+      stepCompose: 'Write the first prompt',
+      stepComposeHint: 'Long text and paste welcome',
+      stepTarget: 'Choose a target',
+      stepTargetHint: 'Click to copy and open',
+      flowStep1: '1. Click a target',
+      flowStep2: '2. Paste with Ctrl+V',
+      flowStep3: '3. Find it in the history',
       placeholder: 'Write the first prompt for this task…',
       copyOnly: 'Copy only',
       clear: 'Clear',
@@ -297,14 +311,20 @@ window.__ModuleLoader__.load({
 
     const ICONS = {
       settings: [
-        ['circle', { cx: 12, cy: 12, r: 3 }],
-        ['path', { d: 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1' }],
+        ['path', { d: 'M4 6h16M4 12h16M4 18h16' }],
+        ['circle', { cx: 9, cy: 6, r: 2 }],
+        ['circle', { cx: 15, cy: 12, r: 2 }],
+        ['circle', { cx: 8, cy: 18, r: 2 }],
       ],
       refresh: [
         ['path', { d: 'M20 11a8 8 0 1 0-2.3 5.7' }],
         ['path', { d: 'M20 4v7h-7' }],
       ],
       back: [['path', { d: 'M15 18l-6-6 6-6' }]],
+      arrow: [
+        ['path', { d: 'M4 12h15' }],
+        ['path', { d: 'M13 6l6 6-6 6' }],
+      ],
       copy: [
         ['rect', { x: 9, y: 9, width: 11, height: 11, rx: 2 }],
         ['path', { d: 'M5 15V6a2 2 0 0 1 2-2h9' }],
@@ -765,8 +785,12 @@ window.__ModuleLoader__.load({
         setTagFilter('');
       }
 
-      return h('div', { className: 'lp-launch' },
+      return h('div', { className: 'lp-launch-view' },
         h('section', { className: 'lp-composer' },
+          h('div', { className: 'lp-composer-head' },
+            h('span', { className: 'lp-step-no' }, '1'),
+            h('span', { className: 'lp-step-title' }, t('stepCompose')),
+            h('span', { className: 'lp-step-meta' }, t('stepComposeHint'))),
           h('textarea', {
             ref: inputRef,
             className: 'lp-input',
@@ -793,6 +817,11 @@ window.__ModuleLoader__.load({
                 disabled: text === '',
               }, t('clear'))))),
 
+        h('div', { className: 'lp-step-head' },
+          h('span', { className: 'lp-step-no' }, '2'),
+          h('span', { className: 'lp-step-title' }, t('stepTarget')),
+          h('span', { className: 'lp-step-meta' }, t('stepTargetHint'))),
+
         targets.length === 0
           ? h('div', { className: 'lp-empty lp-empty-targets' },
             h('h3', null, t('noTargets')),
@@ -811,25 +840,34 @@ window.__ModuleLoader__.load({
                 background: `linear-gradient(180deg, ${hexA(target.color, 0.10)}, ${hexA(target.color, 0.04)})`,
               },
             },
-              h('span', { className: 'lp-target-name' },
-                h('span', { className: 'lp-dot', style: { background: target.color } }),
-                target.name),
-              h('span', { className: 'lp-target-meta' },
-                busy === target.id
-                  ? t('opening')
-                  : target.kind === 'web'
-                    ? t('web')
-                    : `${t('app')}${target.processName ? ' · ' + target.processName : ''}`))),
+              h('span', { className: 'lp-target-text' },
+                h('span', { className: 'lp-target-name' },
+                  h('span', { className: 'lp-dot', style: { background: target.color } }),
+                  target.name),
+                h('span', { className: 'lp-target-meta' },
+                  busy === target.id
+                    ? t('opening')
+                    : target.kind === 'web'
+                      ? t('web')
+                      : `${t('app')}${target.processName ? ' · ' + target.processName : ''}`)),
+              h('span', { className: 'lp-target-go' }, h(Icon, { name: 'arrow', size: 14 })))),
             h('button', {
               key: 'add-target',
               className: 'lp-target lp-target-add',
               type: 'button',
               onClick: onAddTarget,
             },
-              h('span', { className: 'lp-target-name' }, h(Icon, { name: 'plus' }), t('addTarget')),
-              h('span', { className: 'lp-target-meta' }, t('addTargetHint')))),
+              h(Icon, { name: 'plus', size: 16 }),
+              h('span', { className: 'lp-target-text' },
+                h('span', { className: 'lp-target-name' }, t('addTarget')),
+                h('span', { className: 'lp-target-meta' }, t('addTargetHint'))))),
 
-        h('p', { className: 'lp-hint' }, t('hint')),
+        h('p', { className: 'lp-flow' },
+          h('span', null, t('flowStep1')),
+          h('span', { className: 'lp-flow-arrow' }, '→'),
+          h('span', null, t('flowStep2')),
+          h('span', { className: 'lp-flow-arrow' }, '→'),
+          h('span', null, t('flowStep3'))),
 
         h('section', { className: 'lp-recent' },
           h('div', { className: 'lp-section-head' },
@@ -1544,19 +1582,25 @@ window.__ModuleLoader__.load({
     const CSS = `
 .lp-page{height:100%;min-height:100%;overflow:auto;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:1.55;box-sizing:border-box}
 .lp-page *{box-sizing:border-box}
-.lp-wrap{max-width:940px;margin:0 auto;padding:24px 32px 80px}
-html[data-platform='darwin'] .lp-wrap{padding-top:calc(24px + var(--dsh-frame-top-clearance,0px))}
+.lp-wrap{max-width:1040px;margin:0 auto;padding:28px 36px 80px}
+html[data-platform='darwin'] .lp-wrap{padding-top:calc(28px + var(--dsh-frame-top-clearance,0px))}
 .lp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
-.lp-title{margin:0;font-size:21px;line-height:1.25;font-weight:650;letter-spacing:-.01em}
+.lp-title{margin:0;font-size:22px;line-height:1.25;font-weight:650;letter-spacing:-.01em}
 .lp-sub{margin:6px 0 0;font-size:12.5px;color:var(--dsw-alias-label-tertiary);max-width:640px}
 .lp-head-actions{display:flex;gap:6px;flex:none;align-items:center}
 .lp-icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:8px;color:var(--dsw-alias-label-secondary);background:transparent;cursor:pointer;padding:0}
 .lp-icon-btn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.lp-launch-view{display:block}
+.lp-composer-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px 0}
+.lp-step-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:26px 2px 10px}
+.lp-step-no{width:19px;height:19px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:var(--dsw-alias-brand-primary);font-size:10px;font-weight:700;flex:none}
+.lp-step-title{font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.lp-step-meta{margin-left:auto;font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
 .lp-composer{border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 6px 18px rgba(0,0,0,.06);transition:border-color .15s,box-shadow .15s}
 .lp-composer:focus-within{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent)}
-.lp-input{display:block;width:100%;min-height:108px;max-height:340px;resize:vertical;border:0;outline:none;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:14px;line-height:1.72;padding:14px 16px 8px}
+.lp-input{display:block;width:100%;min-height:240px;max-height:56vh;resize:vertical;border:0;outline:none;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:15px;line-height:1.75;padding:10px 18px 8px}
 .lp-input::placeholder{color:var(--dsw-alias-label-tertiary)}
-.lp-composer-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 11px}
+.lp-composer-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px 12px}
 .lp-count{font-size:10.5px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 .lp-actions{display:flex;gap:6px}
 .lp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);border-radius:8px;padding:7px 11px;font-size:12px;cursor:pointer;transition:.14s;white-space:nowrap;font-family:inherit}
@@ -1566,18 +1610,22 @@ html[data-platform='darwin'] .lp-wrap{padding-top:calc(24px + var(--dsh-frame-to
 .lp-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover);color:var(--dsw-alias-label-primary-foreground)}
 .lp-btn-danger{color:var(--dsw-alias-state-error-primary)}
 .lp-btn-danger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover-danger)}
-.lp-targets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
-.lp-target{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);cursor:pointer;text-align:left;transition:transform .12s,border-color .12s;min-height:58px;font-family:inherit}
+.lp-targets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:0}
+.lp-target{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);cursor:pointer;text-align:left;transition:transform .12s,border-color .12s;min-height:66px;font-family:inherit}
 .lp-target:hover:not(:disabled){transform:translateY(-1px);border-color:var(--dsw-alias-border-l3)}
 .lp-target:disabled{opacity:.5;cursor:not-allowed}
-.lp-target-add{border-style:dashed;background:transparent;align-items:center;justify-content:center;color:var(--dsw-alias-label-tertiary)}
+.lp-target-text{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.lp-target-go{display:inline-flex;align-items:center;color:var(--dsw-alias-label-tertiary);flex:none}
+.lp-target:hover:not(:disabled) .lp-target-go{color:var(--dsw-alias-brand-primary)}
+.lp-target-add{border-style:dashed;background:transparent;justify-content:flex-start;color:var(--dsw-alias-label-tertiary)}
 .lp-target-add:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l3)}
 .lp-target-add .lp-target-name{font-weight:500;gap:5px}
 .lp-target-name{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600}
 .lp-dot{width:7px;height:7px;border-radius:50%;flex:none;display:inline-block}
 .lp-target-meta{font-size:10.5px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.lp-hint{margin:10px 2px 0;font-size:10.5px;color:var(--dsw-alias-label-tertiary);line-height:1.6}
-.lp-recent{margin-top:30px}
+.lp-flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 2px 0;font-size:10.5px;color:var(--dsw-alias-label-tertiary);line-height:1.6}
+.lp-flow-arrow{color:var(--dsw-alias-label-tertiary);opacity:.6}
+.lp-recent{margin-top:36px;padding-top:24px;border-top:1px solid var(--dsw-alias-border-l1)}
 .lp-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
 .lp-section-title{margin:0;font-size:14px;font-weight:650}
 .lp-section-meta{font-size:10.5px;color:var(--dsw-alias-label-tertiary)}
@@ -1619,7 +1667,7 @@ html[data-platform='darwin'] .lp-wrap{padding-top:calc(24px + var(--dsh-frame-to
 .lp-tag-add{border:1px dashed var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-tertiary);border-radius:5px;font-size:10px;padding:1px 5px;cursor:pointer}
 .lp-tag-add:hover{color:var(--dsw-alias-label-secondary)}
 .lp-tag-input{width:90px;border:1px solid var(--dsw-alias-border-l2);border-radius:5px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:10.5px;padding:1px 5px;outline:none}
-.lp-empty{border:1px dashed var(--dsw-alias-border-l2);border-radius:12px;padding:34px 20px;text-align:center;color:var(--dsw-alias-label-tertiary)}
+.lp-empty{border:1px dashed var(--dsw-alias-border-l2);border-radius:12px;padding:44px 24px;text-align:center;color:var(--dsw-alias-label-tertiary)}
 .lp-empty h3{margin:0 0 6px;font-size:13px;color:var(--dsw-alias-label-secondary)}
 .lp-empty p{margin:0 0 14px;font-size:11.5px}
 .lp-empty-targets{margin-top:12px;padding:22px 18px}
@@ -1663,13 +1711,21 @@ html[data-platform='darwin'] .lp-wrap{padding-top:calc(24px + var(--dsh-frame-to
 .lp-toast-warn{border-color:var(--dsw-alias-state-warn-primary)}
 .lp-page :focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .lp-clipboard,.lp-download{position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
-@media (max-width:720px){
+@media (max-width:900px){
+.lp-targets{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:680px){
 .lp-wrap{padding:18px 16px 70px}
 .lp-head{flex-direction:column;gap:10px}
 .lp-head-actions{align-self:flex-end}
+.lp-input{min-height:180px}
 .lp-targets{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lp-form{grid-template-columns:1fr}
 .lp-search{max-width:none}
+.lp-step-meta{margin-left:0;flex-basis:100%}
+}
+@media (max-width:520px){
+.lp-targets{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){
 .lp-page *{transition:none!important;animation:none!important}
